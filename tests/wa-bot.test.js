@@ -827,12 +827,19 @@ test("🎁 customer points at the Instagram gift offer without the code: activat
   // a plain «25 قطعة» question from another customer is caught too
   await handle(hook(inbound("97339990001", "ابي عرض 25 قطعة")), ENV, { fetch: w.f, ai: ai0 });
   assert.equal(w.recs.filter((r) => r.collection === "gift_claims").length, 2);
-  // a customer who never mentions it: the AI sees the offer as live, and book_package adds the pieces + records the claim
+  // a customer who never saw the ad (no referral, no code): the gift is never mentioned, the package is sold at its normal pieces
+  const aiN = fakeAI([
+    (p) => { assert.doesNotMatch(p.system[1].text, /هدية 25 قطعة/); assert.match(p.system[0].text, /خاصة فقط بالعميل اللي السياق/); assert.doesNotMatch(JSON.stringify(p.messages), /يشمل هذا العميل/);
+      return tool("book_package", { package_name: "Package 50ps", customer_name: "نورة", area: "الرفاع", address: "مجمع 901", day: "tomorrow", slot: "evening", pay: "on_pickup", notes: "" }); },
+    (p) => { const r = JSON.parse(p.messages[p.messages.length - 1].content[0].content); assert.equal(r.pieces, 50); return text("تم"); }]);
+  await handle(hook(inbound("97339990003", "ابي باقة الخمسين")), ENV, { fetch: w.f, ai: aiN });
+  assert.equal(w.recs.filter((r) => r.collection === "gift_claims").length, 2);
+  // a customer who came from our Instagram ad (Meta referral) but never mentions it: the offer covers them, book_package adds the pieces + records the claim
   const ai = fakeAI([
-    (p) => { assert.match(p.system[1].text, /هدية 25 قطعة مجاناً/); assert.match(p.system[0].text, /ما أشوف العرض/);
+    (p) => { assert.match(JSON.stringify(p.messages), /يشمل هذا العميل لأنه جاي من إعلاننا/); assert.match(p.system[0].text, /ما أشوف العرض/);
       return tool("book_package", { package_name: "Package 50ps", customer_name: "سارة", area: "الرفاع", address: "مجمع 905", day: "tomorrow", slot: "evening", pay: "on_pickup", notes: "" }); },
     (p) => { const r = JSON.parse(p.messages[p.messages.length - 1].content[0].content); assert.equal(r.pieces, 75); return text("تم"); }]);
-  await handle(hook(inbound("97339990002", "ابي باقة الخمسين")), ENV, { fetch: w.f, ai });
+  await handle(hook(inbound("97339990002", "ابي باقة الخمسين", { referral: { source_type: "ad", source_id: "120253140529680455" } })), ENV, { fetch: w.f, ai });
   assert.equal(w.recs.filter((r) => r.collection === "gift_claims").length, 3);
 });
 

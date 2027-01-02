@@ -12042,7 +12042,8 @@ root.toQR997 = exports.toQR;
   }
   // أول أسبوع من كل شهر: تنبيه للمالك/المدير مرة واحدة على كل جهاز بأن تقرير الشهر الماضي جاهز
   function monthReportNudge() {
-    if (!can("view_reports") || Number(todayStr().slice(8)) > 7) return;
+    // automated test browsers skip this start-of-month popup (it covers the screen in the first 7 days of every month)
+    if (navigator.webdriver || !can("view_reports") || Number(todayStr().slice(8)) > 7) return;
     const prev = FIN.monthBounds(FIN.addDays(todayStr().slice(0, 7) + "-01", -1)).key;
     try { if (localStorage.getItem("l997_mreport_seen") === prev) return; localStorage.setItem("l997_mreport_seen", prev); } catch (e) { return; }
     if (!orders.length) return;

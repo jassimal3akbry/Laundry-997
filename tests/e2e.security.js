@@ -78,7 +78,7 @@ const OWNER_PW = "Owner#2026pass", WORKER_PW = "Worker#2026new";
   await tab(A, "logins");
   let r = await rows(A);
   const failRow = r.find((x) => /دخول فاشل/.test(x) && /yaseen/.test(x));
-  check("login attempts: failed attempt with user, username, date/time and device (Android tablet · Chrome)", !!failRow && /Android tablet · Chrome/.test(failRow) && /٢٠٢٦|2026/.test(failRow), failRow);
+  check("login attempts: failed attempt with user, username, date/time and device (Android tablet · Chrome)", !!failRow && /Android tablet · Chrome/.test(failRow) && new RegExp(`${new Date().getFullYear()}|${String(new Date().getFullYear()).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d])}`).test(failRow), failRow);
   check("login attempts: successful logins listed too", r.some((x) => /دخول ناجح/.test(x) && /Yaseen/.test(x)));
   await A.selectOption("#secType", "login_fail"); await a.wait(200);
   r = await rows(A);
